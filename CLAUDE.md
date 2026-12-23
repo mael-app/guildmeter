@@ -29,6 +29,10 @@ helm lint --strict charts/guildmeter --set discord.token=x
 - Every label value multiplies the number of time series. Server and channel labels
   are fine; never use user or message IDs as labels.
 
+- The dashboards in `charts/guildmeter/dashboards` are used by both the chart and Compose.
+  `deploy/check-dashboards.sh` runs every panel query through Grafana, in CI too: look at
+  the result in a browser as well when you change one.
+
 ## Workflow
 
 - Never push to `main`. Work on a branch and open a pull request.

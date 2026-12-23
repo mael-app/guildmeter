@@ -22,6 +22,12 @@ serviceMonitor:
   interval: 15s
   labels: {}
 
+# ConfigMap with the Grafana dashboards, for the Grafana sidecar to load.
+dashboards:
+  enabled: false
+  labels:
+    grafana_dashboard: "1"
+
 resources:
   requests:
     cpu: 10m
