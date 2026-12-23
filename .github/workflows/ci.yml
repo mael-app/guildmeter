@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Job names are required status checks on main: renaming one blocks every PR
+# until the branch ruleset is updated.
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  compose:
+    name: Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose up --build --detach
+      - name: Wait for Prometheus to scrape Guildmeter through Grafana
+        run: |
+          query='http://admin:admin@localhost:3000/api/datasources/proxy/uid/prometheus/api/v1/query?query=guildmeter_build_info'
+          for _ in $(seq 60); do
+            if curl -fsS "$query" | jq -e '.data.result | length > 0'; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::guildmeter_build_info never reached Grafana"
+          exit 1
+      - if: failure()
+        run: docker compose logs
+
+  helm:
+    name: Helm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: helm lint --strict charts/guildmeter --set serviceMonitor.enabled=true
+      - run: helm template guildmeter charts/guildmeter --set serviceMonitor.enabled=true

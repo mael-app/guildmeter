@@ -1,0 +1,25 @@
+services:
+  guildmeter:
+    image: ghcr.io/mael-app/guildmeter:latest
+    build: .
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./deploy/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/guildmeter.yaml:ro
+      - grafana:/var/lib/grafana
+
+volumes:
+  prometheus:
+  grafana:
