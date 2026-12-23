@@ -100,6 +100,27 @@ If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
 | `/metrics` | Metrics in the OpenMetrics format |
 | `/healthz` | Whether the process is alive, even if Discord is unreachable |
 
+## Benchmark
+
+<!-- benchmark:start -->
+One instance supports **64,000 events per second** without losing any or falling more than a second behind.
+
+| | 1,000 events/s | 64,000 events/s |
+| --- | --- | --- |
+| CPU (one core = 100%) | 11% | 95% |
+| Memory | 17 MiB | 102 MiB |
+| Delay (99th percentile) | 1.6 ms | 9.0 ms |
+
+Guildmeter 0.1.0 on Apple M1, 8 cores, 8 GiB of memory, macOS 27.3.1. Simulated activity: 100 servers, 5,000 channels and 100,000 members on one shard, with 80% messages, 15% reactions and 5% voice changes. Discord's network is not simulated.
+<!-- benchmark:end -->
+
+The benchmark runs the real program against a fake Discord, then checks the message,
+reaction, voice and active member counts it exposes. Reproduce it on your machine:
+
+```sh
+cargo run --release --package loadtest
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
