@@ -270,6 +270,24 @@ async fn follows_channel_and_guild_changes() -> Test {
     Ok(())
 }
 
+/// Discord sends voice activity of channels the bot cannot view, without their names.
+#[tokio::test]
+async fn tells_hidden_channels_apart() -> Test {
+    let hidden = |id| payload::channel(G, id, VOICE, "___hidden___", None);
+    let channels = vec![hidden(987_651_111), hidden(987_652_222)];
+    let (discord, bot) = start(vec![payload::guild(G, "Guild", channels)]).await?;
+    let m = metrics(&discord, &bot).await?;
+    assert!(
+        m.contains("channel_id=\"987651111\",name=\"Hidden channel 1111\""),
+        "{m}"
+    );
+    assert!(
+        m.contains("channel_id=\"987652222\",name=\"Hidden channel 2222\""),
+        "{m}"
+    );
+    Ok(())
+}
+
 #[tokio::test]
 async fn escapes_names() -> Test {
     let name = "a \"quoted\" \\ name\n🎉";

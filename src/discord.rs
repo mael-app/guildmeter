@@ -21,6 +21,9 @@ use serenity::{
 
 use crate::state::{ChannelMeta, GuildSnapshot, State};
 
+/// Name Discord gives to channels the bot cannot view.
+const HIDDEN: &str = "___hidden___";
+
 const REJECTED: &str = "Discord rejected DISCORD_TOKEN: check the bot token";
 
 /// Number of gateway events received, by type.
@@ -224,8 +227,13 @@ fn channel_meta(channel: GuildChannel) -> Option<(u64, ChannelMeta)> {
         return None;
     }
     let voice = matches!(channel.kind, ChannelType::Voice | ChannelType::Stage);
-    let name = channel.name;
-    Some((channel.id.get(), ChannelMeta { name, voice }))
+    let id = channel.id.get();
+    let name = if channel.name == HIDDEN {
+        format!("Hidden channel {:04}", id % 10_000)
+    } else {
+        channel.name
+    };
+    Some((id, ChannelMeta { name, voice }))
 }
 
 fn snapshot(guild: Guild) -> GuildSnapshot {
