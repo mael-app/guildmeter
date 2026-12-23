@@ -4,11 +4,13 @@ version = "0.0.0"
 edition = "2024"
 description = "Fake Discord server and load test for Guildmeter"
 publish = false
+default-run = "loadtest"
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "ws"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 serde_json = "1"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 tokio = { version = "1.55.0", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 
 [lints]

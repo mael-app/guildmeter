@@ -25,6 +25,18 @@ cargo test --workspace --locked
 helm lint --strict charts/guildmeter --set discord.token=x   # if you changed the chart
 ```
 
+## Load test
+
+```sh
+cargo run --release --package loadtest -- --smoke           # 20 seconds, run by CI
+cargo run --release --package loadtest                      # finds the highest rate
+cargo run --release --package loadtest -- --update-readme   # and updates the README
+```
+
+Close other programs first: the figures depend on the machine. If your change affects how
+events are handled, compare the results before and after it. The `Benchmark` workflow
+runs the full test on a GitHub runner.
+
 ## Pull requests
 
 `main` is protected: every change goes through a pull request, and CI must pass

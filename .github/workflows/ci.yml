@@ -29,6 +29,19 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
 
+  load-test:
+    name: Load test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Checks that no event is lost at a modest rate. Shared runners vary too much
+      # to judge peak speed: see the Benchmark workflow.
+      - run: cargo run --release --locked --package loadtest -- --smoke
+
   compose:
     name: Compose
     runs-on: ubuntu-24.04
