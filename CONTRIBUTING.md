@@ -10,17 +10,19 @@ You need a recent stable [Rust toolchain](https://rustup.rs). Docker and Helm ar
 only needed if you change the deployment files.
 
 ```sh
-cargo run
+DISCORD_TOKEN=<token> cargo run
 curl http://localhost:9090/metrics
 ```
+
+The tests need no token: they run the bot against a fake Discord, in `loadtest`.
 
 Before opening a pull request, run the same checks as CI:
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-helm lint --strict charts/guildmeter   # if you changed the chart
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+helm lint --strict charts/guildmeter --set discord.token=x   # if you changed the chart
 ```
 
 ## Pull requests

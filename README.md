@@ -6,8 +6,8 @@ Self-hosted Discord activity metrics for Prometheus and Grafana, per server and
 per channel. Written in Rust with [Serenity](https://github.com/serenity-rs/serenity).
 
 > [!NOTE]
-> Guildmeter is in early development. The service, its deployment and its release
-> pipeline are in place; Discord data collection is not implemented yet.
+> Guildmeter is in early development. Data collection works; the Grafana dashboards
+> are not available yet.
 
 ## How it works
 
@@ -18,31 +18,59 @@ over HTTP, Prometheus scrapes and stores them, and Grafana displays them.
 Discord ──▶ Guildmeter ──▶ Prometheus ──▶ Grafana
 ```
 
-The first version will cover messages, reactions, voice activity and active
-members, with Grafana dashboards for server activity and bot health.
+It never asks Discord for message content, and never exposes member IDs.
+
+## What is measured
+
+| Metric | Description |
+| --- | --- |
+| `guildmeter_messages_total` | Messages sent, per channel |
+| `guildmeter_reactions_total` | Reactions added, per channel |
+| `guildmeter_voice_connected_members` | Members connected to voice, per channel |
+| `guildmeter_voice_seconds_total` | Time spent in voice, added up over members, per channel |
+| `guildmeter_channel_active_members` | Distinct active members over `1h` and `24h`, per channel |
+| `guildmeter_guild_active_members` | Distinct active members over `1h` and `24h`, per server |
+| `guildmeter_guild_info`, `guildmeter_channel_info` | Names matching the IDs |
+| `guildmeter_gateway_events_total` | Events received from Discord, by type |
+| `guildmeter_shard_connected`, `guildmeter_shard_latency_seconds` | Connection health |
+
+Bots, webhooks and system messages are ignored, and threads count towards their parent
+channel. Active members are kept in memory: after a restart, the 24-hour figure takes a
+day to be complete again.
 
 ## Getting started
 
 ### Docker Compose
 
-Starts Guildmeter, Prometheus and Grafana:
+Create a bot in the [Discord developer portal](https://discord.com/developers/applications)
+and invite it to your server with the `bot` scope and the *View Channels* permission. It
+only sees activity in channels it can view. No privileged intent is needed.
+
+Then start Guildmeter, Prometheus and Grafana:
 
 ```sh
 git clone https://github.com/mael-app/guildmeter.git
 cd guildmeter
+cp .env.example .env   # then set DISCORD_TOKEN
 docker compose up --build --detach
 ```
 
 Open Grafana at <http://localhost:3000> (`admin` / `admin`). Prometheus is already
-set up as a data source; query `guildmeter_build_info` to check that metrics are
-coming through.
+set up as a data source.
 
 ### Helm
+
+Store the bot token in a Secret:
+
+```sh
+kubectl create secret generic guildmeter --from-literal=DISCORD_TOKEN=<token>
+```
 
 From a clone of the repository, using an image you have built and pushed:
 
 ```sh
 helm install guildmeter charts/guildmeter \
+  --set discord.existingSecret=guildmeter \
   --set image.repository=<your-registry>/guildmeter \
   --set image.tag=<tag>
 ```
@@ -51,7 +79,8 @@ Once a [release](https://github.com/mael-app/guildmeter/releases) is available,
 install the published chart instead:
 
 ```sh
-helm install guildmeter oci://ghcr.io/mael-app/charts/guildmeter
+helm install guildmeter oci://ghcr.io/mael-app/charts/guildmeter \
+  --set discord.existingSecret=guildmeter
 ```
 
 If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
@@ -61,6 +90,7 @@ If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `DISCORD_TOKEN` | required | Bot token |
 | `GUILDMETER_LISTEN_ADDR` | `0.0.0.0:9090` | Address the HTTP server listens on |
 
 ## Endpoints
@@ -68,7 +98,7 @@ If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
 | Path | Description |
 | --- | --- |
 | `/metrics` | Metrics in the OpenMetrics format |
-| `/healthz` | Liveness and readiness probe |
+| `/healthz` | Whether the process is alive, even if Discord is unreachable |
 
 ## Contributing
 

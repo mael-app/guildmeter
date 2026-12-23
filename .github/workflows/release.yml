@@ -33,7 +33,7 @@ jobs:
             echo "::error::Tag must look like v1.2.3"
             exit 1
           fi
-          crate="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          crate="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "guildmeter") | .version')"
           if [[ "$version" != "$crate" ]]; then
             echo "::error::Tag is $version but Cargo.toml is $crate"
             exit 1

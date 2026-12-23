@@ -1,25 +1,28 @@
 # Guildmeter
 
 Self-hosted Discord bot in Rust (Serenity) that exposes per-server and per-channel
-activity metrics to Prometheus, displayed in Grafana. Discord collection is not
-implemented yet.
+activity metrics to Prometheus, displayed in Grafana.
 
 ## Commands
 
 ```sh
-cargo run                                              # serves :9090/metrics
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked                                    # one test: cargo test <name>
-docker compose up --build --detach                     # full stack, Grafana on :3000
-helm lint --strict charts/guildmeter
+DISCORD_TOKEN=... cargo run          # serves :9090/metrics
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked      # one test: cargo test <name>
+docker compose up --build --detach   # full stack, Grafana on :3000, needs .env
+helm lint --strict charts/guildmeter --set discord.token=x
 ```
 
 ## Architecture
 
 - One container, no database. State lives in memory; Prometheus holds the history.
-- `src/metrics.rs` builds the registry (prefix `guildmeter_`), `src/http.rs` serves
-  `/metrics` and `/healthz`, `src/main.rs` wires them together.
+- `src/state.rs` holds the counting rules and takes the time as an argument.
+  `src/discord.rs` feeds it Discord events, `src/metrics.rs` reads it on each scrape,
+  `src/http.rs` serves `/metrics` and `/healthz`.
+- The runtime is single-threaded and the event handler never awaits. Serenity spawns a
+  task per event, so this is what keeps voice joins and leaves in order.
+- `loadtest/` contains the fake Discord used by `tests/discord.rs` and by CI.
 - Exactly one replica: a second instance would count every Discord event twice.
 - Every label value multiplies the number of time series. Server and channel labels
   are fine; never use user or message IDs as labels.

@@ -6,6 +6,13 @@ image:
 
 imagePullSecrets: []
 
+# One of the two is required.
+discord:
+  # Secret holding the bot token under the key DISCORD_TOKEN.
+  existingSecret: ""
+  # Bot token, stored in a Secret created by the chart.
+  token: ""
+
 service:
   port: 9090
 
