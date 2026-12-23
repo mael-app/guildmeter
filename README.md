@@ -5,6 +5,12 @@
 Self-hosted Discord activity metrics for Prometheus and Grafana, per server and
 per channel. Written in Rust with [Serenity](https://github.com/serenity-rs/serenity).
 
+![Discord activity dashboard with counts of messages, reactions, voice time and active members, charts over time and the busiest channels](docs/images/activity.png)
+
+![Guildmeter health dashboard with shards, events received from Discord, latency and scrape duration](docs/images/health.png)
+
+*Both dashboards with test data from an example server.*
+
 ## How it works
 
 Guildmeter is a single container with no database. Prometheus scrapes its metrics

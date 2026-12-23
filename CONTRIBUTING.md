@@ -25,7 +25,8 @@ cargo test --workspace --locked
 helm lint --strict charts/guildmeter --set discord.token=x   # if you changed the chart
 ```
 
-The fake Discord simulates 100 active servers, which is enough to work on the dashboards:
+To work on the dashboards without a Discord server, start the fake Discord. It simulates
+an example server:
 
 ```sh
 cargo run --package loadtest --bin fake-discord -- 0.0.0.0:8099
