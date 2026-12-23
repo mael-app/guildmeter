@@ -25,6 +25,21 @@ cargo test --workspace --locked
 helm lint --strict charts/guildmeter --set discord.token=x   # if you changed the chart
 ```
 
+To work on the dashboards without a Discord server, run the stack against the fake
+Discord, which simulates 100 active servers:
+
+```sh
+cargo run --package loadtest --bin fake-discord -- 0.0.0.0:8099
+```
+
+Then, in another terminal:
+
+```sh
+export COMPOSE_FILE=compose.yaml:deploy/compose.ci.yaml DISCORD_TOKEN=fake-token
+docker compose up --build --detach
+./deploy/check-dashboards.sh   # checks that every panel has data
+```
+
 ## Load test
 
 ```sh

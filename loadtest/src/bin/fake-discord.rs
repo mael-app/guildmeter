@@ -1,29 +1,20 @@
-//! Stands in for Discord in CI: one server where a member keeps writing.
+//! Stands in for Discord: servers with steady activity, for CI and to try the dashboards.
 
 use std::{env, time::Duration};
 
-use loadtest::{
-    Error, FakeDiscord,
-    payload::{self, TEXT},
-};
-
-const GUILD: u64 = 1000;
-const CHANNEL: u64 = 1001;
-const MEMBER: u64 = 2001;
+use loadtest::{Error, FakeDiscord, scenario::Scenario};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     let addr = env::args().nth(1).ok_or("usage: fake-discord <address>")?;
-    let channel = payload::channel(GUILD, CHANNEL, TEXT, "general", None);
-    let guild = payload::guild(GUILD, "Guild", vec![channel]);
-    let discord = FakeDiscord::start(&addr, "fake-token", vec![guild]).await?;
+    let mut scenario = Scenario::new(1);
+    let discord = FakeDiscord::start(&addr, "fake-token", scenario.guilds()).await?;
     println!("listening on {}", discord.url());
 
-    for id in 1..=u64::MAX {
+    loop {
+        let (kind, data) = scenario.next_event();
         // Fails while no bot is connected, which is expected.
-        let message = payload::message(GUILD, CHANNEL, id, MEMBER);
-        let _ = discord.send("MESSAGE_CREATE", message).await;
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        let _ = discord.send(kind, data).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    Ok(())
 }

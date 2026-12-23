@@ -5,10 +5,6 @@
 Self-hosted Discord activity metrics for Prometheus and Grafana, per server and
 per channel. Written in Rust with [Serenity](https://github.com/serenity-rs/serenity).
 
-> [!NOTE]
-> Guildmeter is in early development. Data collection works; the Grafana dashboards
-> are not available yet.
-
 ## How it works
 
 Guildmeter runs as a single container with no database. It exposes its metrics
@@ -38,6 +34,15 @@ Bots, webhooks and system messages are ignored, and threads count towards their 
 channel. Active members are kept in memory: after a restart, the 24-hour figure takes a
 day to be complete again.
 
+## Dashboards
+
+- **Discord activity**: messages, reactions, voice and active members for a server, with
+  a channel filter and the most active channels.
+- **Guildmeter health**: connection to Discord, event rate, latency and scrape time.
+
+Compose loads both. They are also in
+[`charts/guildmeter/dashboards`](charts/guildmeter/dashboards), ready to import.
+
 ## Getting started
 
 ### Docker Compose
@@ -55,8 +60,8 @@ cp .env.example .env   # then set DISCORD_TOKEN
 docker compose up --build --detach
 ```
 
-Open Grafana at <http://localhost:3000> (`admin` / `admin`). Prometheus is already
-set up as a data source.
+Open Grafana at <http://localhost:3000> (`admin` / `admin`). The
+dashboards are in the *Guildmeter* folder.
 
 ### Helm
 
@@ -83,7 +88,8 @@ helm install guildmeter oci://ghcr.io/mael-app/charts/guildmeter \
   --set discord.existingSecret=guildmeter
 ```
 
-If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
+If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. If your
+Grafana uses the dashboard sidecar, add `--set dashboards.enabled=true`. See
 [`values.yaml`](charts/guildmeter/values.yaml) for all options.
 
 ## Configuration

@@ -20,6 +20,8 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - ./deploy/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/guildmeter.yaml:ro
+      - ./deploy/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/guildmeter.yaml:ro
+      - ./charts/guildmeter/dashboards:/etc/grafana/dashboards:ro
       - grafana:/var/lib/grafana
 
 volumes:
