@@ -6,23 +6,22 @@ image:
 
 imagePullSecrets: []
 
-# One of the two is required.
+# Set one of the two.
 discord:
-  # Secret holding the bot token under the key DISCORD_TOKEN.
+  # Name of a Secret with the key DISCORD_TOKEN.
   existingSecret: ""
-  # Bot token, stored in a Secret created by the chart.
   token: ""
 
 service:
   port: 9090
 
-# Requires the Prometheus Operator CRDs.
+# Needs the Prometheus Operator.
 serviceMonitor:
   enabled: false
   interval: 15s
   labels: {}
 
-# ConfigMap with the Grafana dashboards, for the Grafana sidecar to load.
+# For the Grafana dashboard sidecar.
 dashboards:
   enabled: false
   labels:

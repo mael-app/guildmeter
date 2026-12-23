@@ -1,4 +1,3 @@
-# Points Guildmeter at the fake Discord running on the host.
 services:
   guildmeter:
     environment:

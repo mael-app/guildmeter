@@ -1,8 +1,8 @@
 # Contributing to Guildmeter
 
-Bug reports, ideas and pull requests are welcome. For anything larger than a small
-fix, please [open an issue](https://github.com/mael-app/guildmeter/issues) first so
-we can agree on the approach.
+Bug reports, ideas and pull requests are welcome. For anything larger than a small fix,
+[open an issue](https://github.com/mael-app/guildmeter/issues) first so we can agree on
+the approach.
 
 ## Development
 
@@ -14,7 +14,7 @@ DISCORD_TOKEN=<token> cargo run
 curl http://localhost:9090/metrics
 ```
 
-The tests need no token: they run the bot against a fake Discord, in `loadtest`.
+The tests run the bot against a fake Discord (in `loadtest`), so they need no token.
 
 Before opening a pull request, run the same checks as CI:
 
@@ -25,8 +25,7 @@ cargo test --workspace --locked
 helm lint --strict charts/guildmeter --set discord.token=x   # if you changed the chart
 ```
 
-To work on the dashboards without a Discord server, run the stack against the fake
-Discord, which simulates 100 active servers:
+The fake Discord simulates 100 active servers, which is enough to work on the dashboards:
 
 ```sh
 cargo run --package loadtest --bin fake-discord -- 0.0.0.0:8099
@@ -48,14 +47,12 @@ cargo run --release --package loadtest                      # finds the highest 
 cargo run --release --package loadtest -- --update-readme   # and updates the README
 ```
 
-Close other programs first: the figures depend on the machine. If your change affects how
-events are handled, compare the results before and after it. The `Benchmark` workflow
-runs the full test on a GitHub runner.
+Close other programs before running it. If you change how events are handled, compare the
+results before and after. The `Benchmark` workflow runs the full test on a GitHub runner.
 
 ## Pull requests
 
-`main` is protected: every change goes through a pull request, and CI must pass
-before it can be merged.
+Every change to `main` goes through a pull request, and CI must pass before the merge.
 
 1. Fork the repository, or create a branch if you have write access.
 2. Make your change, with tests for any new behaviour.
@@ -63,7 +60,7 @@ before it can be merged.
 
 ## Commit convention
 
-This project follows [Conventional Commits](https://www.conventionalcommits.org):
+Commits follow [Conventional Commits](https://www.conventionalcommits.org):
 
 ```
 <type>(<optional scope>): <description>
@@ -73,14 +70,14 @@ Allowed types: `feat`, `fix`, `chore`, `docs`, `refactor`, `style`, `perf`, `tes
 `build`, `ci`, `revert`. Scopes are lowercase. Mark a breaking change with `!`, as in
 `feat(metrics)!: rename the voice counters`.
 
-Pull requests are squash-merged and the title becomes the commit message on `main`,
-so CI checks the title.
+CI checks the title of the pull request: it becomes the commit message on `main` when the
+pull request is squash-merged.
 
 ## Dependency updates
 
-Dependabot opens update pull requests every week. Patch updates, and minor updates
-of dependencies at 1.0 or later, are merged automatically once CI passes. The rest
-are reviewed by hand.
+Dependabot opens pull requests every week. Patch updates are merged automatically once CI
+passes, and so are minor updates of dependencies at 1.0 or later. A maintainer reviews
+the rest.
 
 ## Releasing (maintainers)
 

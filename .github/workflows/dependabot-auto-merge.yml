@@ -15,8 +15,7 @@ jobs:
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      # Patch updates, plus minor updates from 1.0 onwards: before 1.0 a minor
-      # bump is a breaking change. The merge still waits for required checks.
+      # Before 1.0, a minor update can be breaking.
       - if: >-
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           (steps.metadata.outputs.update-type == 'version-update:semver-minor' &&

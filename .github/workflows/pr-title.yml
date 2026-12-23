@@ -7,8 +7,7 @@ on:
 permissions: {}
 
 jobs:
-  # Required status check on main. PRs are squash-merged, so the PR title
-  # becomes the commit message.
+  # The PR title becomes the commit message on main.
   conventional-commits:
     name: Conventional Commits
     runs-on: ubuntu-24.04

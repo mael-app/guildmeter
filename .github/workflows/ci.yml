@@ -12,8 +12,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Job names are required status checks on main: renaming one blocks every PR
-# until the branch ruleset is updated.
+# Job names are required checks: update the ruleset on main when renaming one.
 jobs:
   rust:
     name: Rust
@@ -38,8 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # Checks that no event is lost at a modest rate. Shared runners vary too much
-      # to judge peak speed: see the Benchmark workflow.
+      # Shared runners vary too much to judge peak speed here.
       - run: cargo run --release --locked --package loadtest -- --smoke
 
   compose:

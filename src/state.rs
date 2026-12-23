@@ -1,7 +1,3 @@
-//! Everything Guildmeter knows about Discord, and the rules for counting it.
-//!
-//! Nothing here reads the clock or the network: callers pass the current time.
-
 use std::{
     collections::HashMap,
     time::{Duration, Instant},
@@ -17,14 +13,13 @@ pub struct State {
     guilds: HashMap<Id, Guild>,
 }
 
-/// A server as Discord describes it when the bot connects.
 #[derive(Debug, Default)]
 pub struct GuildSnapshot {
     pub name: String,
     pub channels: Vec<(Id, ChannelMeta)>,
-    /// Thread and parent channel.
+    /// (thread, parent channel)
     pub threads: Vec<(Id, Id)>,
-    /// Member and voice channel, without bots.
+    /// (member, voice channel)
     pub voice: Vec<(Id, Id)>,
 }
 
@@ -45,11 +40,11 @@ pub struct Guild {
 
 #[derive(Debug, Default)]
 struct Channel {
-    /// Unknown until Discord announces the channel.
+    /// `None` until Discord announces the channel.
     meta: Option<ChannelMeta>,
     messages: u64,
     reactions: u64,
-    /// Time spent by members who have since left.
+    /// Finished sessions only.
     voice_time: Duration,
     activity: Activity,
 }
@@ -60,7 +55,6 @@ struct Session {
     since: Instant,
 }
 
-/// Figures for one channel at a given time.
 #[derive(Debug, PartialEq)]
 pub struct ChannelStats<'a> {
     pub id: Id,
@@ -68,7 +62,6 @@ pub struct ChannelStats<'a> {
     pub messages: u64,
     pub reactions: u64,
     pub active: Active,
-    /// `None` for a channel nobody can connect to.
     pub voice: Option<VoiceStats>,
 }
 
@@ -78,14 +71,12 @@ pub struct VoiceStats {
     pub time: Duration,
 }
 
-/// Distinct members seen within each window.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Active {
     pub hour: u64,
     pub day: u64,
 }
 
-/// When each member was last active.
 #[derive(Debug, Default)]
 struct Activity(HashMap<Id, Instant>);
 
@@ -117,8 +108,7 @@ impl State {
         self.guilds.iter().map(|(id, guild)| (*id, guild))
     }
 
-    /// Applies a full description of a server. Counters of channels that still exist
-    /// are kept, because Discord sends this again after a reconnection.
+    /// Keeps the counters: Discord sends the whole server again after a reconnection.
     pub fn sync_guild(&mut self, id: Id, snapshot: GuildSnapshot, now: Instant) {
         let guild = self.guilds.entry(id).or_default();
         guild.name = Some(snapshot.name);
@@ -188,13 +178,11 @@ impl State {
         self.active_channel(guild, channel, member, now).reactions += 1;
     }
 
-    /// Records where a member is connected, `None` meaning they left voice.
     pub fn voice(&mut self, guild: Id, member: Id, channel: Option<Id>, now: Instant) {
         let guild = self.guilds.entry(guild).or_default();
         guild.set_voice(member, channel, now);
     }
 
-    /// Forgets members whose last activity is outside every window.
     pub fn purge(&mut self, now: Instant) {
         for guild in self.guilds.values_mut() {
             guild.touch_connected(now);
@@ -205,7 +193,7 @@ impl State {
         }
     }
 
-    /// Counts connected members as active now. Call before reading activity.
+    /// Call before reading activity.
     pub fn touch_connected(&mut self, now: Instant) {
         for guild in self.guilds.values_mut() {
             guild.touch_connected(now);

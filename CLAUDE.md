@@ -28,10 +28,9 @@ helm lint --strict charts/guildmeter --set discord.token=x
 - Exactly one replica: a second instance would count every Discord event twice.
 - Every label value multiplies the number of time series. Server and channel labels
   are fine; never use user or message IDs as labels.
-
 - The dashboards in `charts/guildmeter/dashboards` are used by both the chart and Compose.
-  `deploy/check-dashboards.sh` runs every panel query through Grafana, in CI too: look at
-  the result in a browser as well when you change one.
+  `deploy/check-dashboards.sh` runs every panel query through Grafana, also in CI. When you
+  change a dashboard, look at it in a browser too.
 
 ## Workflow
 
@@ -39,9 +38,11 @@ helm lint --strict charts/guildmeter --set discord.token=x
 - Conventional Commits for commits and PR titles. PRs are squash-merged and the title
   becomes the commit on `main`. Types are listed in `CONTRIBUTING.md` and enforced by
   `.github/workflows/pr-title.yml`; keep the two in sync.
-- CI job names (`Rust`, `Load test`, `Compose`, `Helm`, `Conventional Commits`) are required checks
-  in the ruleset on `main`. Update the ruleset when renaming one.
+- CI job names (`Rust`, `Load test`, `Compose`, `Helm`, `Conventional Commits`) are
+  required checks in the ruleset on `main`. Update the ruleset when renaming one.
 - Pin GitHub Actions to a commit SHA with the version in a comment.
 - The version lives in `Cargo.toml` only. The release workflow sets the chart version
   from the git tag, so leave `0.0.0` in `Chart.yaml`.
 - Everything in the repository is written in English.
+- Comment only what the code cannot show: a constraint, a trap, a unit. Do not describe
+  readable code.

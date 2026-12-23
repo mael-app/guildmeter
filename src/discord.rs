@@ -1,5 +1,3 @@
-//! Connects to Discord and feeds its events to the [`State`].
-
 use std::{
     collections::HashSet,
     error::Error,
@@ -26,7 +24,6 @@ const HIDDEN: &str = "___hidden___";
 
 const REJECTED: &str = "Discord rejected DISCORD_TOKEN: check the bot token";
 
-/// Number of gateway events received, by type.
 #[derive(Clone, Debug, Default)]
 pub struct EventCounts {
     pub message: u64,
@@ -46,8 +43,8 @@ pub type SharedActivity = Arc<Mutex<Activity>>;
 
 struct Handler(SharedActivity);
 
-// Serenity spawns one task per event. They run in order because the runtime has a
-// single thread and `raw_event` never awaits: keep both true.
+// Serenity spawns one task per event. They stay in order only while the runtime has a
+// single thread and `raw_event` never awaits.
 #[async_trait]
 impl RawEventHandler for Handler {
     async fn raw_event(&self, _: Context, event: Event) {
@@ -74,7 +71,6 @@ pub async fn connect(
         .await?)
 }
 
-/// Runs until the connection fails for good.
 pub async fn run(client: &mut Client) -> Box<dyn Error> {
     match client.start_autosharded().await {
         Ok(()) => "the Discord connection stopped".into(),
@@ -88,7 +84,6 @@ pub async fn run(client: &mut Client) -> Box<dyn Error> {
     }
 }
 
-/// State of a gateway connection.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Shard {
     pub connected: bool,
@@ -152,7 +147,7 @@ impl Activity {
             }
             Event::GuildDelete(event) => {
                 events.guild += 1;
-                // An unavailable server is a Discord outage, not a removal.
+                // Servers are also deleted as "unavailable" during a Discord outage.
                 if !event.guild.unavailable {
                     state.remove_guild(event.guild.id.get());
                 }
@@ -194,7 +189,6 @@ impl Activity {
     }
 }
 
-/// Excludes bots, webhooks, and messages Discord writes itself (joins, boosts, pins).
 fn is_human_message(message: &Message) -> bool {
     !message.author.bot
         && message.webhook_id.is_none()
@@ -221,7 +215,6 @@ fn upsert_thread(state: &mut State, thread: &GuildChannel) {
     }
 }
 
-/// Returns `None` for categories, which hold no activity.
 fn channel_meta(channel: GuildChannel) -> Option<(u64, ChannelMeta)> {
     if channel.kind == ChannelType::Category {
         return None;
@@ -237,7 +230,7 @@ fn channel_meta(channel: GuildChannel) -> Option<(u64, ChannelMeta)> {
 }
 
 fn snapshot(guild: Guild) -> GuildSnapshot {
-    // Without the members intent, Discord still sends the members connected to voice.
+    // Even without the members intent, this lists the members connected to voice.
     let bots: HashSet<_> = guild
         .members
         .values()

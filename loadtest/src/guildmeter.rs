@@ -11,7 +11,6 @@ use tokio::{
 
 use crate::{Error, FakeDiscord};
 
-/// A running Guildmeter process, stopped when dropped.
 pub struct Guildmeter {
     child: Child,
     addr: String,
@@ -36,7 +35,6 @@ impl Guildmeter {
         Ok(Self { child, addr })
     }
 
-    /// Runs Guildmeter until it exits by itself.
     pub async fn run_to_exit(
         binary: impl AsRef<OsStr>,
         discord: &FakeDiscord,
@@ -64,7 +62,6 @@ fn command(binary: impl AsRef<OsStr>, discord: &FakeDiscord, token: &str) -> Com
     command
 }
 
-/// Fetches `/metrics` from `addr`.
 pub async fn scrape(addr: &str) -> Result<String, Error> {
     let mut stream = TcpStream::connect(addr).await?;
     let request = format!("GET /metrics HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n");
