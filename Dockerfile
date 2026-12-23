@@ -1,4 +1,4 @@
-FROM rust:1.98-slim-trixie AS build
+FROM rust:1.100-slim-trixie AS build
 WORKDIR /src
 COPY . .
 RUN cargo build --release --locked
