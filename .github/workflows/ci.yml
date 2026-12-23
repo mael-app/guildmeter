@@ -25,27 +25,33 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
 
   compose:
     name: Compose
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.yaml:deploy/compose.ci.yaml
+      DISCORD_TOKEN: fake-token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo build --locked --package loadtest --bin fake-discord
+      - run: ./target/debug/fake-discord 0.0.0.0:8099 &
       - run: docker compose up --build --detach
-      - name: Wait for Prometheus to scrape Guildmeter through Grafana
+      - name: Wait for Discord activity to reach Grafana
         run: |
-          query='http://admin:admin@localhost:3000/api/datasources/proxy/uid/prometheus/api/v1/query?query=guildmeter_build_info'
+          query='http://admin:admin@localhost:3000/api/datasources/proxy/uid/prometheus/api/v1/query?query=guildmeter_messages_total>0'
           for _ in $(seq 60); do
             if curl -fsS "$query" | jq -e '.data.result | length > 0'; then exit 0; fi
             sleep 2
           done
-          echo "::error::guildmeter_build_info never reached Grafana"
+          echo "::error::guildmeter_messages_total never reached Grafana"
           exit 1
       - if: failure()
         run: docker compose logs
@@ -58,5 +64,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: helm lint --strict charts/guildmeter --set serviceMonitor.enabled=true
-      - run: helm template guildmeter charts/guildmeter --set serviceMonitor.enabled=true
+      - run: helm lint --strict charts/guildmeter --set serviceMonitor.enabled=true --set discord.token=fake-token
+      - run: helm template guildmeter charts/guildmeter --set serviceMonitor.enabled=true --set discord.token=fake-token

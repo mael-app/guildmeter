@@ -3,6 +3,8 @@ services:
     image: ghcr.io/mael-app/guildmeter:latest
     build: .
     restart: unless-stopped
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?copy .env.example to .env and set the bot token}
 
   prometheus:
     image: prom/prometheus:v3.17.0

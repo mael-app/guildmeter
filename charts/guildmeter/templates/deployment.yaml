@@ -16,6 +16,11 @@ spec:
     metadata:
       labels:
         {{- include "guildmeter.labels" . | nindent 8 }}
+      {{- if not .Values.discord.existingSecret }}
+      annotations:
+        # Restarts the pod when the token changes.
+        checksum/secret: {{ include (print .Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
     spec:
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
@@ -30,6 +35,12 @@ spec:
         - name: guildmeter
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: DISCORD_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.discord.existingSecret | default (include "guildmeter.fullname" .) }}
+                  key: DISCORD_TOKEN
           ports:
             - name: http
               containerPort: 9090

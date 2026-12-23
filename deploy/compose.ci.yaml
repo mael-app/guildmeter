@@ -1,0 +1,7 @@
+# Points Guildmeter at the fake Discord running on the host.
+services:
+  guildmeter:
+    environment:
+      GUILDMETER_DISCORD_PROXY: http://host.docker.internal:8099
+    extra_hosts:
+      - host.docker.internal:host-gateway

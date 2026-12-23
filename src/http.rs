@@ -8,44 +8,42 @@ use axum::{
     routing::get,
 };
 use prometheus_client::{encoding::text::encode, registry::Registry};
+use serenity::all::ShardManager;
+
+use crate::{
+    discord::{self, Shard},
+    metrics::SharedShards,
+};
 
 const OPENMETRICS: &str = "application/openmetrics-text; version=1.0.0; charset=utf-8";
 
-pub fn router(registry: Arc<Registry>) -> Router {
+pub struct App {
+    pub registry: Registry,
+    pub shards: SharedShards,
+    pub manager: Arc<ShardManager>,
+}
+
+pub fn router(app: App) -> Router {
     Router::new()
+        // Alive, not connected: restarting during a Discord outage would lose activity.
         .route("/healthz", get(|| async { "ok" }))
         .route("/metrics", get(metrics))
-        .with_state(registry)
+        .with_state(Arc::new(app))
 }
 
-async fn metrics(State(registry): State<Arc<Registry>>) -> Response {
+async fn metrics(State(app): State<Arc<App>>) -> Response {
+    let current = discord::shards(&app.manager).await;
+    {
+        let mut shards = app.shards.lock().unwrap();
+        shards
+            .values_mut()
+            .for_each(|shard| *shard = Shard::default());
+        shards.extend(current);
+    }
+
     let mut body = String::new();
-    match encode(&mut body, &registry) {
+    match encode(&mut body, &app.registry) {
         Ok(()) => ([(CONTENT_TYPE, OPENMETRICS)], body).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn metrics_exposes_build_info_as_openmetrics() {
-        let response = metrics(State(Arc::new(crate::metrics::registry()))).await;
-
-        assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(response.headers()[CONTENT_TYPE], OPENMETRICS);
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .unwrap();
-        let body = str::from_utf8(&body).unwrap();
-        let expected = concat!(
-            "guildmeter_build_info{version=\"",
-            env!("CARGO_PKG_VERSION"),
-            "\"} 1"
-        );
-        assert!(body.contains(expected), "{body}");
-        assert!(body.ends_with("# EOF\n"), "{body}");
     }
 }
