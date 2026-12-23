@@ -681,7 +681,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_messages_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})))",
+          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_messages_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})) > 0)",
           "legendFormat": "{{name}}",
           "instant": true,
           "range": false
@@ -704,6 +704,14 @@
         "displayMode": "basic",
         "valueMode": "text",
         "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -734,7 +742,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_reactions_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})))",
+          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_reactions_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})) > 0)",
           "legendFormat": "{{name}}",
           "instant": true,
           "range": false
@@ -757,6 +765,14 @@
         "displayMode": "basic",
         "valueMode": "text",
         "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -787,7 +803,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_voice_seconds_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})))",
+          "expr": "sort_desc(topk(10, sum by(channel_id)(increase(guildmeter_voice_seconds_total{guild_id=\"$guild\",channel_id=~\"$channel\"}[$__range])) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})) > 0)",
           "legendFormat": "{{name}}",
           "instant": true,
           "range": false
@@ -809,6 +825,14 @@
         "displayMode": "basic",
         "valueMode": "text",
         "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -839,7 +863,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(topk(10, sum by(channel_id)(guildmeter_channel_active_members{guild_id=\"$guild\",channel_id=~\"$channel\",window=\"24h\"}) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})))",
+          "expr": "sort_desc(topk(10, sum by(channel_id)(guildmeter_channel_active_members{guild_id=\"$guild\",channel_id=~\"$channel\",window=\"24h\"}) * on(channel_id) group_left(name) max by(channel_id,name)(guildmeter_channel_info{guild_id=\"$guild\"})) > 0)",
           "legendFormat": "{{name}}",
           "instant": true,
           "range": false
@@ -862,6 +886,14 @@
         "displayMode": "basic",
         "valueMode": "text",
         "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"

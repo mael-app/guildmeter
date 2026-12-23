@@ -1,6 +1,8 @@
+pub mod demo;
 mod fake;
 mod guildmeter;
 pub mod payload;
+mod random;
 pub mod scenario;
 
 pub use fake::FakeDiscord;

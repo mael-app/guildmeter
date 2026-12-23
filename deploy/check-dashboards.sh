@@ -3,7 +3,7 @@
 set -euo pipefail
 
 grafana=http://admin:admin@localhost:3000
-guild=1100000000000000000
+guild=1000000000000000000
 deadline=$((SECONDS + 150))
 
 query() {
