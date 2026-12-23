@@ -48,8 +48,12 @@ Compose loads both. They are also in
 ### Docker Compose
 
 Create a bot in the [Discord developer portal](https://discord.com/developers/applications)
-and invite it to your server with the `bot` scope and the *View Channels* permission. It
-only sees activity in channels it can view. No privileged intent is needed.
+and invite it to your server with the `bot` scope and the *View Channels* permission.
+No privileged intent is needed.
+
+The bot only receives messages and reactions from channels it can view. Discord also
+sends it voice activity from the others, but not their names: they appear as *Hidden
+channel* followed by the end of their ID. Let the bot view a channel to see its name.
 
 Then start Guildmeter, Prometheus and Grafana:
 
