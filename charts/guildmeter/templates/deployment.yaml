@@ -18,7 +18,6 @@ spec:
         {{- include "guildmeter.labels" . | nindent 8 }}
       {{- if not .Values.discord.existingSecret }}
       annotations:
-        # Restarts the pod when the token changes.
         checksum/secret: {{ include (print .Template.BasePath "/secret.yaml") . | sha256sum }}
       {{- end }}
     spec:

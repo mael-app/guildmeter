@@ -1,5 +1,3 @@
-//! Finds how much activity one Guildmeter instance supports.
-
 use std::{
     env, fs,
     path::Path,
@@ -10,7 +8,7 @@ use std::{
 
 use loadtest::{
     Error, FakeDiscord, Guildmeter,
-    scenario::{CHANNELS, GUILDS, MEMBERS, Scenario},
+    scenario::{CHANNELS_PER_GUILD, GUILDS, MEMBERS_PER_GUILD, Scenario},
 };
 use sysinfo::{Pid, ProcessesToUpdate, System};
 use tokio::time::{Instant, interval, sleep, timeout};
@@ -19,15 +17,13 @@ const TOKEN: &str = "load-test";
 const SEED: u64 = 1;
 const FIRST_RATE: u64 = 1000;
 const STEP: Duration = Duration::from_secs(10);
-/// Rates tried between the last supported one and the first that is not.
+/// Bisections between the last rate that passed and the first that failed.
 const REFINEMENTS: u32 = 3;
 const SMOKE_RATE: u64 = 2000;
 const SMOKE_STEP: Duration = Duration::from_secs(20);
 const MAX_DELAY: Duration = Duration::from_secs(1);
-/// How long a bot that fell behind gets to catch up before the next step.
 const CATCH_UP: Duration = Duration::from_secs(30);
-/// Above this share of a core, a shortfall comes from the single-threaded bot. It slows
-/// the generator down by not reading, so the shortfall alone does not tell them apart.
+/// A saturated bot also slows the generator down, so CPU use tells which one is the limit.
 const SATURATED: f64 = 0.9;
 const PING_INTERVAL: Duration = Duration::from_millis(100);
 const SCRAPE_INTERVAL: Duration = Duration::from_secs(5);
@@ -94,9 +90,7 @@ struct Step {
 }
 
 enum Failure {
-    /// The bot was too slow.
     Bot(String),
-    /// The bot kept up, but the events could not be produced fast enough.
     Generator,
 }
 
@@ -131,7 +125,6 @@ impl Bench {
         })
     }
 
-    /// Doubles the rate until a step fails, then narrows it down.
     async fn search(&mut self) -> Result<Outcome, Error> {
         let first = self.step(FIRST_RATE, STEP).await?;
         if let Some(failure) = &first.failure {
@@ -181,7 +174,7 @@ impl Bench {
         let (mut sent, mut pings, mut next_ping) = (0, Vec::new(), start);
         while start.elapsed() < length {
             let due = (start.elapsed().as_secs_f64() * rate as f64) as u64;
-            // Small batches, so that pings go out on time.
+            // Small batches keep pings on time.
             let batch = (due - sent).min(200);
             for _ in 0..batch {
                 let (kind, data) = self.scenario.next_event();
@@ -189,7 +182,7 @@ impl Bench {
             }
             sent += batch;
             if Instant::now() >= next_ping {
-                // A bot that reads too slowly holds back sending: count that as delay too.
+                // A slow bot also holds back sending, which counts as delay.
                 let late = start.elapsed().as_secs_f64() - sent as f64 / rate as f64;
                 let late = Duration::from_secs_f64(late.max(0.0));
                 pings.push((late, self.discord.ping().await?));
@@ -291,7 +284,7 @@ fn report(outcome: &Outcome) -> String {
         ""
     };
     format!(
-        "One instance supports **{max} events per second** without losing any or falling more \
+        "One instance supports {max} events per second without losing any or falling more \
          than a second behind.\n\n\
          | | {low} events/s | {max} events/s |\n| --- | --- | --- |\n{}{}{}{limit}\n\
          Guildmeter {version} on {cpu}, {cores} cores, {memory} GiB of memory, {os}. \
@@ -313,8 +306,8 @@ fn report(outcome: &Outcome) -> String {
         cores = system.cpus().len(),
         memory = system.total_memory() >> 30,
         os = System::long_os_version().unwrap_or_else(|| "unknown system".into()),
-        channels = thousands((GUILDS * CHANNELS) as u64),
-        members = thousands((GUILDS * MEMBERS) as u64),
+        channels = thousands((GUILDS * CHANNELS_PER_GUILD) as u64),
+        members = thousands((GUILDS * MEMBERS_PER_GUILD) as u64),
     )
 }
 

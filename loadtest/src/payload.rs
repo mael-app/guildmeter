@@ -1,5 +1,3 @@
-//! Event payloads, with the fields Discord sends and Guildmeter's client requires.
-
 use serde_json::{Value, json};
 
 pub const TEXT: u8 = 0;
@@ -33,7 +31,6 @@ pub fn channel(guild: u64, id: u64, kind: u8, name: &str, parent: Option<u64>) -
     })
 }
 
-/// A server with nobody in voice. Fill `threads`, `voice_states` or `members` as needed.
 pub fn guild(id: u64, name: &str, channels: Vec<Value>) -> Value {
     json!({
         "id": id.to_string(), "name": name, "icon": null, "splash": null,
@@ -56,7 +53,7 @@ pub fn message(guild: u64, channel: u64, id: u64, author: u64) -> Value {
     json!({
         "id": id.to_string(), "guild_id": guild.to_string(), "channel_id": channel.to_string(),
         "author": user(author, false), "member": member,
-        // Empty, as Discord sends it without the message content intent.
+        // Discord empties it without the message content intent.
         "content": "", "timestamp": TIME, "edited_timestamp": null, "tts": false,
         "mention_everyone": false, "mentions": [], "mention_roles": [], "attachments": [],
         "embeds": [], "components": [], "pinned": false, "type": 0, "flags": 0,
@@ -73,7 +70,6 @@ pub fn reaction(guild: u64, channel: u64, message: u64, user: u64) -> Value {
     })
 }
 
-/// `channel` is `None` when the member leaves voice.
 pub fn voice(guild: u64, channel: Option<u64>, user: u64) -> Value {
     json!({
         "guild_id": guild.to_string(), "channel_id": channel.map(|id| id.to_string()),

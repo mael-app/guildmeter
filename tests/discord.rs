@@ -1,5 +1,3 @@
-//! Runs the real binary against a fake Discord.
-
 use std::time::Duration;
 
 use loadtest::{
@@ -41,7 +39,6 @@ async fn start(guilds: Vec<Value>) -> Result<(FakeDiscord, Guildmeter), Error> {
     Ok((discord, bot))
 }
 
-/// Scrapes once the bot has handled everything sent before this call.
 async fn metrics(discord: &FakeDiscord, bot: &Guildmeter) -> Result<String, Error> {
     discord.ping().await?.await?;
     tokio::time::sleep(Duration::from_millis(50)).await;
@@ -270,7 +267,6 @@ async fn follows_channel_and_guild_changes() -> Test {
     Ok(())
 }
 
-/// Discord sends voice activity of channels the bot cannot view, without their names.
 #[tokio::test]
 async fn tells_hidden_channels_apart() -> Test {
     let hidden = |id| payload::channel(G, id, VOICE, "___hidden___", None);

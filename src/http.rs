@@ -25,7 +25,7 @@ pub struct App {
 
 pub fn router(app: App) -> Router {
     Router::new()
-        // Alive, not connected: restarting during a Discord outage would lose activity.
+        // Stays healthy during a Discord outage: a restart would lose the active members.
         .route("/healthz", get(|| async { "ok" }))
         .route("/metrics", get(metrics))
         .with_state(Arc::new(app))

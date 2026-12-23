@@ -1,5 +1,3 @@
-//! A fake Discord, and a harness that runs the real Guildmeter against it.
-
 mod fake;
 mod guildmeter;
 pub mod payload;

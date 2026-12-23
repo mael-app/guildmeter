@@ -1,5 +1,3 @@
-//! Stands in for Discord: servers with steady activity, for CI and to try the dashboards.
-
 use std::{env, time::Duration};
 
 use loadtest::{Error, FakeDiscord, scenario::Scenario};
@@ -13,7 +11,7 @@ async fn main() -> Result<(), Error> {
 
     loop {
         let (kind, data) = scenario.next_event();
-        // Fails while no bot is connected, which is expected.
+        // Fails while no bot is connected.
         let _ = discord.send(kind, data).await;
         tokio::time::sleep(Duration::from_millis(10)).await;
     }

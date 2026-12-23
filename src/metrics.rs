@@ -1,5 +1,3 @@
-//! Turns the current [`Activity`] into Prometheus metrics on each scrape.
-
 use std::{
     collections::BTreeMap,
     fmt,
@@ -19,10 +17,9 @@ use crate::{
     state::Active,
 };
 
-/// Last known state of each shard. A shard that is restarting stays listed.
+/// Keeps shards that are restarting, which Serenity stops listing.
 pub type SharedShards = Arc<Mutex<BTreeMap<u32, Shard>>>;
 
-/// Builds the registry holding every metric exposed on `/metrics`.
 pub fn registry(activity: SharedActivity, shards: SharedShards) -> Registry {
     let mut registry = Registry::with_prefix("guildmeter");
     registry.register(

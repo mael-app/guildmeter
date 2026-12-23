@@ -1,5 +1,3 @@
-//! Reproducible Discord activity, and the exact figures it must produce.
-
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
@@ -7,14 +5,12 @@ use serde_json::{Value, json};
 use crate::payload::{self, TEXT, VOICE};
 
 pub const GUILDS: usize = 100;
-pub const CHANNELS: usize = 50;
+pub const CHANNELS_PER_GUILD: usize = 50;
 pub const VOICE_CHANNELS: usize = 10;
-/// Members of each server.
-pub const MEMBERS: usize = 1000;
-/// These servers receive half of the activity.
+pub const MEMBERS_PER_GUILD: usize = 1000;
 const BUSY_GUILDS: usize = GUILDS / 10;
 
-// As long as real Discord IDs.
+// Same length as real Discord IDs, for realistic payload sizes.
 const GUILD_ID: u64 = 1_100_000_000_000_000_000;
 const CHANNEL_ID: u64 = 1_200_000_000_000_000_000;
 const MEMBER_ID: u64 = 1_300_000_000_000_000_000;
@@ -61,7 +57,7 @@ impl Scenario {
             },
             guilds: (0..GUILDS)
                 .map(|_| Guild {
-                    channels: vec![Channel::default(); CHANNELS],
+                    channels: vec![Channel::default(); CHANNELS_PER_GUILD],
                     ..Guild::default()
                 })
                 .collect(),
@@ -69,11 +65,10 @@ impl Scenario {
         }
     }
 
-    /// The servers as they are before any activity.
     pub fn guilds(&self) -> Vec<Value> {
         (0..GUILDS)
             .map(|guild| {
-                let channels = (0..CHANNELS)
+                let channels = (0..CHANNELS_PER_GUILD)
                     .map(|channel| {
                         let kind = if channel < VOICE_CHANNELS {
                             VOICE
@@ -86,13 +81,12 @@ impl Scenario {
                     .collect();
                 let mut payload =
                     payload::guild(guild_id(guild), &format!("Server {guild}"), channels);
-                payload["member_count"] = json!(MEMBERS);
+                payload["member_count"] = json!(MEMBERS_PER_GUILD);
                 payload
             })
             .collect()
     }
 
-    /// The next event: its type and data.
     pub fn next_event(&mut self) -> (&'static str, String) {
         self.events += 1;
         let guild = if self.random.below(2) == 0 {
@@ -100,8 +94,8 @@ impl Scenario {
         } else {
             BUSY_GUILDS + self.random.below(GUILDS - BUSY_GUILDS)
         };
-        let member = self.random.below(MEMBERS);
-        let channel = self.random.below(CHANNELS);
+        let member = self.random.below(MEMBERS_PER_GUILD);
+        let channel = self.random.below(CHANNELS_PER_GUILD);
         let state = &mut self.guilds[guild];
         state.active.insert(member);
 
@@ -120,7 +114,6 @@ impl Scenario {
                 if let Some(previous) = previous {
                     state.channels[previous].connected -= 1;
                 }
-                // Someone connected leaves or moves, with equal chances.
                 let template = if previous.is_some() && self.random.below(2) == 0 {
                     &self.templates.leave
                 } else {
@@ -134,13 +127,12 @@ impl Scenario {
         let ids = [
             guild_id(guild),
             channel_id(guild, channel),
-            MEMBER_ID + (guild * MEMBERS + member) as u64,
+            MEMBER_ID + (guild * MEMBERS_PER_GUILD + member) as u64,
             MESSAGE_ID + self.events,
         ];
         (kind, template.fill(ids))
     }
 
-    /// Compares scraped metrics with the expected figures. Returns the differences.
     pub fn verify(&self, metrics: &str) -> Vec<String> {
         let actual: HashMap<&str, f64> = metrics
             .lines()
@@ -185,10 +177,10 @@ fn guild_id(guild: usize) -> u64 {
 }
 
 fn channel_id(guild: usize, channel: usize) -> u64 {
-    CHANNEL_ID + (guild * CHANNELS + channel) as u64
+    CHANNEL_ID + (guild * CHANNELS_PER_GUILD + channel) as u64
 }
 
-/// Stand-ins for the guild, channel, member and message IDs in a [`Template`].
+/// Placeholders for the guild, channel, member and message IDs.
 const SLOTS: [u64; 4] = [
     7_000_000_000_000_000_001,
     7_000_000_000_000_000_002,
@@ -196,8 +188,7 @@ const SLOTS: [u64; 4] = [
     7_000_000_000_000_000_004,
 ];
 
-/// Serialized payload with slots for IDs. Building JSON for each event would make the
-/// generator slower than the bot.
+/// Building JSON for each event would make the generator slower than the bot.
 struct Template(Vec<Part>);
 
 enum Part {
@@ -235,7 +226,7 @@ impl Template {
     }
 }
 
-/// SplitMix64: small, fast, and the same everywhere for a given seed.
+/// SplitMix64
 struct Random(u64);
 
 impl Random {
@@ -283,7 +274,7 @@ mod tests {
     #[test]
     fn verify_reports_missing_and_wrong_figures() {
         let scenario = Scenario::new(1);
-        let series = GUILDS * (1 + 2 * CHANNELS + VOICE_CHANNELS);
+        let series = GUILDS * (1 + 2 * CHANNELS_PER_GUILD + VOICE_CHANNELS);
         assert_eq!(scenario.verify("").len(), series);
 
         let line = format!(

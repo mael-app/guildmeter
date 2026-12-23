@@ -27,12 +27,11 @@ use tokio::{
 
 use crate::Error;
 
-/// Events waiting to be written. Small, so that a slow bot slows the sender down.
+/// Small, so that a slow bot slows the sender down.
 const QUEUE: usize = 256;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const SESSION: &str = "fake-session";
 
-/// A Discord API and gateway serving a single shard.
 pub struct FakeDiscord {
     addr: SocketAddr,
     shared: Arc<Shared>,
@@ -42,7 +41,6 @@ struct Shared {
     token: String,
     guilds: Mutex<Vec<Value>>,
     link: Mutex<Link>,
-    /// Number of sessions opened or resumed so far.
     sessions: watch::Sender<u64>,
     pings: Mutex<HashMap<u64, (Instant, oneshot::Sender<Duration>)>>,
 }
@@ -62,7 +60,6 @@ enum Out {
 }
 
 impl FakeDiscord {
-    /// Accepts bots using `token`, and describes `guilds` to them.
     pub async fn start(addr: &str, token: &str, guilds: Vec<Value>) -> Result<Self, Error> {
         let listener = TcpListener::bind(addr).await?;
         let addr = listener.local_addr()?;
@@ -82,12 +79,10 @@ impl FakeDiscord {
         Ok(Self { addr, shared })
     }
 
-    /// Base URL to use in place of `https://discord.com`.
     pub fn url(&self) -> String {
         format!("http://{}", self.addr)
     }
 
-    /// Waits until the bot has opened or resumed `count` sessions in total.
     pub async fn sessions(&self, count: u64) -> Result<(), Error> {
         let mut sessions = self.shared.sessions.subscribe();
         timeout(CONNECT_TIMEOUT, sessions.wait_for(|n| *n >= count))
@@ -96,12 +91,11 @@ impl FakeDiscord {
         Ok(())
     }
 
-    /// Changes the servers described to the bot when it next identifies.
     pub fn set_guilds(&self, guilds: Vec<Value>) {
         *self.shared.guilds.lock().unwrap() = guilds;
     }
 
-    /// Sends an event. `data` must display as JSON. Waits when the bot falls behind.
+    /// Waits when the bot falls behind. `data` must display as JSON.
     pub async fn send(&self, kind: &str, data: impl Display) -> Result<(), Error> {
         let (out, seq) = {
             let mut link = self.shared.link.lock().unwrap();
@@ -127,7 +121,6 @@ impl FakeDiscord {
         Ok(rx)
     }
 
-    /// Cuts the connection. The bot may resume its session only if `resumable`.
     pub async fn disconnect(&self, resumable: bool) -> Result<(), Error> {
         let out = {
             let mut link = self.shared.link.lock().unwrap();
@@ -161,7 +154,7 @@ async fn gateway(State(shared): State<Arc<Shared>>, headers: HeaderMap) -> Respo
 
 async fn upgrade(State(shared): State<Arc<Shared>>, ws: WebSocketUpgrade) -> Response {
     ws.on_upgrade(|socket| async move {
-        // An error only means that the bot hung up.
+        // Fails when the bot hangs up.
         let _ = serve(socket, shared).await;
     })
 }

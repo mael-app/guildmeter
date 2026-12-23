@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Checks that Grafana loaded every dashboard and that every panel query returns data.
-# Expects the Compose stack to be running against the fake Discord.
+# Needs the Compose stack running against the fake Discord.
 set -euo pipefail
 
 grafana=http://admin:admin@localhost:3000
 guild=1100000000000000000
 deadline=$((SECONDS + 150))
 
-# Sends a panel query exactly as the dashboard does, with its variables filled in.
 query() {
   local target=$1
   target=${target//'${datasource}'/prometheus}

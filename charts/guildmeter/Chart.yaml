@@ -2,7 +2,7 @@ apiVersion: v2
 name: guildmeter
 description: Self-hosted Discord activity metrics for Prometheus and Grafana
 type: application
-# Both versions are overwritten from the git tag by the release workflow.
+# The release workflow sets both versions from the git tag.
 version: 0.0.0
 appVersion: 0.0.0
 sources:

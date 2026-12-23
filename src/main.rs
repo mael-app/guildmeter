@@ -16,7 +16,7 @@ use crate::{discord::SharedActivity, metrics::SharedShards};
 const DEFAULT_LISTEN_ADDR: &str = "0.0.0.0:9090";
 const PURGE_INTERVAL: Duration = Duration::from_secs(60);
 
-// Discord events must be handled in order, see `discord::Handler`.
+// Keeps Discord events in order, see `discord::Handler`.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     tracing_subscriber::fmt()
