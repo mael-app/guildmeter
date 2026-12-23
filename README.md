@@ -73,3 +73,7 @@ If you run the Prometheus Operator, add `--set serviceMonitor.enabled=true`. See
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
