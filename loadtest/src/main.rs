@@ -64,7 +64,7 @@ async fn run() -> Result<(), Error> {
             Some(failure) => Err(failure.to_string().into()),
         };
     }
-    let report = report(&bench.search().await?);
+    let report = report(&bench.search().await?)?;
     println!("{report}");
     if update_readme {
         write_readme(&report)?;
@@ -120,7 +120,7 @@ impl Bench {
             scenario,
             discord: Arc::new(discord),
             bot: Arc::new(bot),
-            system: System::new(),
+            system: System::new()?,
             pid,
         })
     }
@@ -267,9 +267,9 @@ impl std::fmt::Display for Failure {
     }
 }
 
-fn report(outcome: &Outcome) -> String {
+fn report(outcome: &Outcome) -> Result<String, Error> {
     let Outcome { first, best, .. } = outcome;
-    let mut system = System::new_all();
+    let mut system = System::new_all()?;
     system.refresh_cpu_all();
     let cpu = system
         .cpus()
@@ -283,7 +283,7 @@ fn report(outcome: &Outcome) -> String {
     } else {
         ""
     };
-    format!(
+    Ok(format!(
         "One instance supports {max} events per second without losing any or falling more \
          than a second behind.\n\n\
          | | {low} events/s | {max} events/s |\n| --- | --- | --- |\n{}{}{}{limit}\n\
@@ -305,10 +305,10 @@ fn report(outcome: &Outcome) -> String {
         version = guildmeter_version(),
         cores = system.cpus().len(),
         memory = system.total_memory() >> 30,
-        os = System::long_os_version().unwrap_or_else(|| "unknown system".into()),
+        os = System::long_os_version().unwrap_or_else(|_| "unknown system".into()),
         channels = thousands((GUILDS * CHANNELS_PER_GUILD) as u64),
         members = thousands((GUILDS * MEMBERS_PER_GUILD) as u64),
-    )
+    ))
 }
 
 fn guildmeter_version() -> String {
